@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MediVent Simulator - Sound Enabled</title>
+<link rel="manifest" href="manifest.json">
+    <style>
+        :root {
+            --bg-color: #f0f0f0;
+            --panel-bg: #d1d1d1;
+            --accent-purple: #800080;
+            --alert-red: #ff0000;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg-color);
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+            user-select: none;
+        }
+
+        .header {
+            background-color: #bbbbbb;
+            height: 10%;
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            align-items: center;
+            padding: 0 20px;
+            border-bottom: 2px solid #888;
+        }
+
+        .header-title {
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 900;
+            letter-spacing: 3px;
+            color: #222;
+        }
+
+        .header-btns {
+            display: flex;
+            gap: 15px;
+            justify-content: flex-end;
+        }
+
+        .header-btn {
+            padding: 10px 20px;
+            font-size: 1.1rem;
+            font-weight: bold;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .main-container {
+            flex: 1;
+            display: flex;
+            padding: 10px;
+            gap: 10px;
+        }
+
+        .left-panel {
+            width: 20%;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .center-panel {
+            flex: 1;
+            background-color: white;
+            border-radius: 15px;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #999;
+        }
+
+        .control-box {
+            background-color: var(--panel-bg);
+            border: 1px solid #777;
+            padding: 10px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .val-display { font-size: 2.2rem; font-weight: bold; margin: 2px 0; }
+        .unit-label { font-size: 0.8rem; color: #444; text-transform: uppercase; font-weight: bold; }
+
+        .arrows {
+            display: flex;
+            justify-content: center;
+            gap: 10px;
+        }
+
+        .arrow-btn {
+            background: #333;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            font-size: 1.2rem;
+            border-radius: 5px;
+            cursor: pointer;
+        }
+
+        .paw-inner {
+            position: absolute;
+            text-align: center;
+            z-index: 5;
+        }
+        .paw-value { font-size: 4rem; color: var(--accent-purple); font-weight: bold; line-height: 1; }
+
+        .footer {
+            height: 18%;
+            background-color: #bbbbbb;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            border-top: 2px solid #888;
+        }
+
+        /* Gumb za aktivacijo zvoka (varnost brskalnika) */
+        #sound-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.8);
+            color: white;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            z-index: 100;
+            cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+<div id="sound-overlay" onclick="startAudio()">
+    <h1>KLIKNI ZA ZAGON SIMULACIJE</h1>
+    <p>(Vklopi zvok za ponazoritev vpihov)</p>
+</div>
+
+<div class="header">
+    <div id="clock" style="font-size: 1.5rem; font-weight: bold; font-family: monospace;">00:00:00</div>
+    <div class="header-title">VENTILATOR</div>
+    <div class="header-btns">
+        <button class="header-btn" id="o2-btn" style="background-color: #2b6cb0;" onclick="toggleO2()">100% O2</button>
+        <button class="header-btn" id="mode-btn" style="background-color: #1a5cad;" onclick="toggleMode()">IPPV</button>
+    </div>
+</div>
+
+<div class="main-container">
+    <div class="left-panel">
+        <div class="control-box">
+            <div class="unit-label">MVe (l/min)</div>
+            <div class="val-display" id="mve-display">9.0</div>
+        </div>
+        
+        <div class="control-box" style="margin-top: auto;">
+            <div class="unit-label">PEEP (mbar)</div>
+            <div class="val-display" id="peep-display">5</div>
+            <div class="arrows">
+                <button class="arrow-btn" onclick="adjust('peep', -1)">▼</button>
+                <button class="arrow-btn" onclick="adjust('peep', 1)">▲</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="center-panel">
+        <canvas id="gauge-canvas" width="600" height="600"></canvas>
+        <div class="paw-inner">
+            <div class="unit-label">pAW</div>
+            <div class="paw-value" id="paw-num">0</div>
+            <div class="unit-label" id="paw-unit">mbar</div>
+        </div>
+    </div>
+</div>
+
+<div class="footer">
+    <div class="control-box" style="min-width: 180px;">
+        <div class="unit-label">Frekvenca (/min)</div>
+        <div class="val-display" id="freq-display">15</div>
+        <div class="arrows">
+            <button class="arrow-btn" onclick="adjust('freq', -1)">▼</button>
+            <button class="arrow-btn" onclick="adjust('freq', 1)">▲</button>
+        </div>
+    </div>
+
+    <div class="control-box" style="min-width: 180px;">
+        <div class="unit-label">Vt - Volumen (ml)</div>
+        <div class="val-display" id="vt-display">600</div>
+        <div class="arrows">
+            <button class="arrow-btn" onclick="adjust('vt', -10)">▼</button>
+            <button class="arrow-btn" onclick="adjust('vt', 10)">▲</button>
+        </div>
+    </div>
+
+    <div class="control-box" style="min-width: 180px;">
+        <div class="unit-label">pMax Limit (mbar)</div>
+        <div class="val-display" id="pmax-display">30</div>
+        <div class="arrows">
+            <button class="arrow-btn" onclick="adjust('pmax', -1)">▼</button>
+            <button class="arrow-btn" onclick="adjust('pmax', 1)">▲</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    let vt = 600;
+    let freq = 15;
+    let peep = 5;
+    let pmax = 30;
+    const SCALE_FACTOR = Math.PI / 30;
+    const RIM_WIDTH_PX = 19;
+
+    let audioCtx;
+    let noiseNode;
+    let gainNode;
+
+    // AUDIO LOGIKA
+    function startAudio() {
+        document.getElementById('sound-overlay').style.display = 'none';
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        
+        // Ustvarjanje belega šuma
+        const bufferSize = 2 * audioCtx.sampleRate;
+        const noiseBuffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+        const output = noiseBuffer.getChannelData(0);
+        for (let i = 0; i < bufferSize; i++) {
+            output[i] = Math.random() * 2 - 1;
+        }
+
+        noiseNode = audioCtx.createBufferSource();
+        noiseNode.buffer = noiseBuffer;
+        noiseNode.loop = true;
+
+        gainNode = audioCtx.createGain();
+        gainNode.gain.value = 0;
+
+        // Filter za bolj "mehko" dihanje
+        const filter = audioCtx.createBiquadFilter();
+        filter.type = 'lowpass';
+        filter.frequency.value = 1000;
+
+        noiseNode.connect(filter);
+        filter.connect(gainNode);
+        gainNode.connect(audioCtx.destination);
+        
+        noiseNode.start();
+    }
+
+    const canvas = document.getElementById('gauge-canvas');
+    const ctx = canvas.getContext('2d');
+
+    function adjust(param, delta) {
+        if (param === 'vt') vt = Math.max(0, vt + delta);
+        if (param === 'freq') freq = Math.max(1, freq + delta);
+        if (param === 'peep') peep = Math.max(0, peep + delta);
+        if (param === 'pmax') pmax = Math.max(10, pmax + delta);
+        updateUI();
+    }
+
+    function updateUI() {
+        document.getElementById('vt-display').innerText = vt;
+        document.getElementById('freq-display').innerText = freq;
+        document.getElementById('peep-display').innerText = peep;
+        document.getElementById('pmax-display').innerText = pmax;
+        document.getElementById('mve-display').innerText = ((vt * freq) / 1000).toFixed(1);
+    }
+
+    function toggleMode() {
+        const btn = document.getElementById('mode-btn');
+        btn.innerText = btn.innerText === "IPPV" ? "CPAP" : "IPPV";
+    }
+
+    function toggleO2() {
+        const btn = document.getElementById('o2-btn');
+        btn.innerText = btn.innerText === "100% O2" ? "AIR MIX" : "100% O2";
+    }
+
+    function drawGauge() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+        const cx = canvas.width / 2;
+        const cy = canvas.height / 2;
+        const radius = 220;
+        const innerRadius = 85;
+
+        // Izris skale
+        ctx.font = "bold 20px Arial";
+        ctx.fillStyle = "#333";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        for (let i = 0; i <= 50; i += 5) {
+            let angle = (i * SCALE_FACTOR) - (Math.PI / 2);
+            let tx = cx + Math.cos(angle) * (radius + 45);
+            let ty = cy + Math.sin(angle) * (radius + 45);
+            ctx.fillText(i, tx, ty);
+            ctx.beginPath();
+            ctx.moveTo(cx + Math.cos(angle) * radius, cy + Math.sin(angle) * radius);
+            ctx.lineTo(cx + Math.cos(angle) * (radius - 12), cy + Math.sin(angle) * (radius - 12));
+            ctx.strokeStyle = "#888"; ctx.lineWidth = 2; ctx.stroke();
+        }
+
+        // Črni obodi
+        ctx.beginPath(); ctx.arc(cx, cy, innerRadius, 0, 2 * Math.PI);
+        ctx.strokeStyle = "black"; ctx.lineWidth = RIM_WIDTH_PX; ctx.stroke();
+        ctx.beginPath(); ctx.arc(cx, cy, radius, 0, 2 * Math.PI);
+        ctx.strokeStyle = "black"; ctx.lineWidth = RIM_WIDTH_PX; ctx.stroke();
+
+        // pMax Limit
+        let pMaxAngle = (pmax * SCALE_FACTOR) - (Math.PI / 2);
+        ctx.beginPath();
+        ctx.moveTo(cx + Math.cos(pMaxAngle) * (radius + 20), cy + Math.sin(pMaxAngle) * (radius - 20));
+        ctx.lineTo(cx + Math.cos(pMaxAngle) * (radius - 20), cy + Math.sin(pMaxAngle) * (radius - 20));
+        ctx.strokeStyle = "red"; ctx.lineWidth = 5; ctx.stroke();
+
+        // LOGIKA DIHANJA IN ZVOKA
+        let time = Date.now() / 1000;
+        // Frekvenca vpliva na hitrost sinusoide
+        let breathSpeed = freq / 9.55; 
+        let sinVal = Math.sin(time * breathSpeed);
+        let cycle = (sinVal + 1) / 2; 
+        let currentPaw = peep + (cycle * (pmax - peep));
+        
+        // Upravljanje z glasnostjo (vpih)
+        if (gainNode) {
+            // Če se tlak dviguje (vdih), povečaj glasnost šuma
+            let volume = Math.max(0, sinVal) * 0.2; 
+            gainNode.gain.setTargetAtTime(volume, audioCtx.currentTime, 0.1);
+        }
+
+        const pawEl = document.getElementById('paw-num');
+        pawEl.innerText = Math.round(currentPaw);
+        pawEl.style.color = currentPaw >= pmax - 0.5 ? "red" : "purple";
+
+        // Zeleni lok
+        let startAngle = -Math.PI / 2; 
+        let endAngle = startAngle + (currentPaw * SCALE_FACTOR);
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, startAngle, endAngle);
+        ctx.strokeStyle = "#4ade80"; ctx.lineWidth = RIM_WIDTH_PX + 3; ctx.lineCap = "round"; ctx.stroke();
+
+        requestAnimationFrame(drawGauge);
+    }
+
+    setInterval(() => {
+        const now = new Date();
+        document.getElementById('clock').innerText = now.toLocaleTimeString();
+    }, 1000);
+
+    updateUI();
+    drawGauge();
+</script>
+</body>
+</html>

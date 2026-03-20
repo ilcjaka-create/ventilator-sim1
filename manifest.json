@@ -1,0 +1,16 @@
+{
+  "short_name": "VentSim",
+  "name": "MediVent Simulator Pro",
+  "icons": [
+    {
+      "src": "ozadje.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    }
+  ],
+  "start_url": "./ventilator.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#f0f0f0",
+  "theme_color": "#bbbbbb"
+}
